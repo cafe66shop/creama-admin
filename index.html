@@ -1,6 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Panel</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#06100c; --card:#0b1913; --border:#1b3b2d; --accent:#10b981; --text:#ecfdf5; --muted:#a7f3d0; --danger:#ef4444; --warn:#f59e0b; }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; }
+  .hidden { display:none !important; }
+  .wrap { max-width:980px; margin:0 auto; padding:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .btn { padding:8px 14px; border:none; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; background:var(--accent); color:#042f2e; }
+  .btn-sec { background:#132a20; color:var(--text); border:1px solid var(--border); }
+  .btn-red { background:var(--danger); color:#fff; }
+  input, select { width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:#07140e; color:var(--text); font-size:13px; margin:4px 0 10px; }
+  label { font-size:12px; color:var(--muted); font-weight:600; }
+  .nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .nav button { padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:600; cursor:pointer; }
+  .nav button.active { background:var(--accent); color:#042f2e; border-color:var(--accent); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .kpi b { font-size:22px; color:var(--accent); display:block; margin-top:4px; }
+  .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .badge { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700; }
+  .b-pending { background:#451a03; color:#fbbf24; }
+  .b-approved { background:#064e3b; color:#6ee7b7; }
+  .b-rejected { background:#450a0a; color:#fca5a5; }
+  .toast { position:fixed; top:14px; right:14px; background:#065f46; color:#ecfdf5; padding:9px 14px; border-radius:8px; font-size:13px; font-weight:600; z-index:99; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+
+<!-- PIN LOCK -->
+<div id="pinScreen" class="wrap" style="max-width:340px;padding-top:90px;">
+  <div class="card" style="text-align:center;">
+    <h2 style="margin:0 0 8px;color:var(--accent);">Admin Login</h2>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Enter Admin PIN (Default: 1234)</p>
+    <input id="pinInp" type="password" placeholder="PIN" style="text-align:center;font-size:18px;letter-spacing:4px;" />
+    <button class="btn" style="width:100%;" onclick="unlock()">Unlock Panel</button>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" class="wrap hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <h2 style="margin:0;color:var(--accent);">Control Panel</h2>
+    <button class="btn btn-sec" onclick="loadAll()">Refresh</button>
+  </div>
+
+  <div class="nav">
+    <button id="t-dash" class="active" onclick="tab('dash')">Dashboard</button>
+    <button id="t-qr" onclick="tab('qr')">QR Manager</button>
+    <button id="t-dep" onclick="tab('dep')">Deposits</button>
+    <button id="t-wd" onclick="tab('wd')">Withdrawals</button>
+    <button id="t-users" onclick="tab('users')">Users</button>
+    <button id="t-prod" onclick="tab('prod')">Products</button>
+    <button id="t-set" onclick="tab('set')">Settings</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="v-dash">
+    <div class="kpis">
+      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Total Users</span><b id="kUsers">0</b></div>
+      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Pending Deposits</span><b id="kDep">0</b></div>
+      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Pending Withdrawals</span><b id="kWd">0</b></div>
+    </div>
+  </div>
+
+  <!-- QR MANAGER -->
+  <div id="v-qr" class="hidden">
+    <div class="card">
+      <h3 style="margin:0 0 8px;">Global Default QR</h3>
+      <div id="gQrPrev" style="margin-bottom:8px;"></div>
+      <input type="file" id="gQrFile" accept="image/*" />
+      <button class="btn" onclick="uploadGlobalQR()">Upload Global QR</button>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px;">Per-User Custom QR</h3>
+      <div id="uQrList"></div>
+    </div>
+  </div>
+
+  <!-- DEPOSITS -->
+  <div id="v-dep" class="hidden">
+    <div class="card"><div id="depList"></div></div>
+  </div>
+
+  <!-- WITHDRAWALS -->
+  <div id="v-wd" class="hidden">
+    <div class="nav">
+      <button id="wf-upi" class="active" onclick="wdFilter='upi';renderWd()">UPI Requests</button>
+      <button id="wf-bank" onclick="wdFilter='bank';renderWd()">Bank Requests</button>
+    </div>
+    <div class="card"><div id="wdList"></div></div>
+  </div>
+
+  <!-- USERS -->
+  <div id="v-users" class="hidden">
+    <div class="card">
+      <input id="uSearch" placeholder="Search by Phone, UID, or Name..." oninput="renderUsers()" />
+      <div id="usersList"></div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="v-prod" class="hidden">
+    <div class="card">
+      <h3 style="margin:0 0 8px;">Add New Plan</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+        <div><label>Plan Name</label><input id="pName" placeholder="Starter Plan" /></div>
+        <div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="500" /></div>
+        <div><label>Daily %</label><input id="pPct" type="number" value="10" /></div>
+        <div><label>Days</label><input id="pDays" type="number" value="25" /></div>
+      </div>
+      <button class="btn" onclick="addProduct()">Add Plan</button>
+    </div>
+    <div class="card"><div id="prodList"></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="v-set" class="hidden">
+    <div class="card">
+      <label>Notice Marquee Text</label>
+      <input id="sNotice" />
+      <label>WhatsApp Support Link (e.g. https://wa.me/91XXXXXXXXXX)</label>
+      <input id="sWa" />
+      <label>Telegram Channel Link (e.g. https://t.me/channel)</label>
+      <input id="sTg" />
+      <label>Admin PIN</label>
+      <input id="sPin" />
+      <button class="btn" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  const SUPABASE_URL = 'https://gqkmlwcpljbchjwklzjo.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_iK-7Uqr4KRZ8tlcaORlu3g_Bf5OhIRW';
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const SUPABASE_URL = 'https://gqkmlwcpljbchjwklzjo.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_iK-7Uqr4KRZ8tlcaORlu3g_Bf5OhIRW';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let settings={}, users=[], deps=[], wds=[], prods=[], wdFilter='upi';
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2400); }
+function tab(k){
+  ['dash','qr','dep','wd','users','prod','set'].forEach(x=>{
+    document.getElementById('v-'+x).classList.toggle('hidden',x!==k);
+    document.getElementById('t-'+x).classList.toggle('active',x===k);
+  });
+}
+async function unlock(){
+  const {data}=await sb.from('settings').select('*').eq('id',1).maybeSingle();
+  settings=data||{admin_pin:'1234'};
+  if(pinInp.value.trim()!==String(settings.admin_pin||'1234')) return toast('Wrong PIN');
+  pinScreen.classList.add('hidden'); adminApp.classList.remove('hidden'); loadAll();
+}
+async function loadAll(){
+  const [s,u,d,w,p]=await Promise.all([
+    sb.from('settings').select('*').eq('id',1).maybeSingle(),
+    sb.from('users').select('*').order('created_at',{ascending:false}),
+    sb.from('deposits').select('*').order('created_at',{ascending:false}),
+    sb.from('withdrawals').select('*').order('created_at',{ascending:false}),
+    sb.from('products').select('*').order('price')
+  ]);
+  settings=s.data||{}; users=u.data||[]; deps=d.data||[]; wds=w.data||[]; prods=p.data||[];
+  kUsers.textContent=users.length;
+  kDep.textContent=deps.filter(x=>x.status==='pending').length;
+  kWd.textContent=wds.filter(x=>x.status==='pending').length;
+  sNotice.value=settings.notice||''; sWa.value=settings.whatsapp_link||''; sTg.value=settings.telegram_link||''; sPin.value=settings.admin_pin||'1234';
+  gQrPrev.innerHTML=settings.global_qr_url?`<img src="${settings.global_qr_url}" style="width:130px;border-radius:8px;background:#fff;padding:4px;" />`:'No Global QR uploaded.';
+  renderQR(); renderDep(); renderWd(); renderUsers(); renderProds();
+}
+async function uploadFile(file,folder){
+  const path=`${folder}/${Date.now()}_${file.name.replace(/\s+/g,'')}`;
+  const {error}=await sb.storage.from('uploads').upload(path,file);
+  if(error) { toast(error.message); return null; }
+  return sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+}
+async function uploadGlobalQR(){
+  const f=gQrFile.files[0]; if(!f) return toast('Select QR image');
+  const url=await uploadFile(f,'qr'); if(!url) return;
+  await sb.from('settings').update({global_qr_url:url}).eq('id',1);
+  toast('Global QR Updated!'); loadAll();
+}
+function renderQR(){
+  uQrList.innerHTML=users.map(u=>`<div class="row">
+    <div><b>${u.name}</b> (${u.phone})<br><small style="color:var(--muted);">${u.uid} • ${u.custom_qr_url?'Custom QR Active':'Using Global'}</small></div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <input type="file" accept="image/*" style="width:160px;margin:0;" onchange="setUserQR('${u.uid}',this.files[0])" />
+      ${u.custom_qr_url?`<button class="btn btn-red" onclick="clearUserQR('${u.uid}')">Reset</button>`:''}
+    </div></div>`).join('')||'No users yet.';
+}
+async function setUserQR(uid,file){
+  if(!file) return;
+  const url=await uploadFile(file,'qr'); if(!url) return;
+  await sb.from('users').update({custom_qr_url:url}).eq('uid',uid);
+  toast('Custom QR set for '+uid); loadAll();
+}
+async function clearUserQR(uid){
+  await sb.from('users').update({custom_qr_url:null}).eq('uid',uid);
+  toast('Reset to Global QR'); loadAll();
+}
+function renderDep(){
+  depList.innerHTML=deps.map(d=>`<div class="row">
+    <div><b>${d.uid}</b> • ₹${d.amount} • UTR: ${d.utr}<br>
+    ${d.screenshot_url?`<a href="${d.screenshot_url}" target="_blank" style="color:var(--accent);font-size:12px;">View Screenshot</a>`:''}</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span class="badge b-${d.status}">${d.status}</span>
+      ${d.status==='pending'?`<button class="btn" onclick="approveDep('${d.id}','${d.uid}',${d.amount})">Approve</button><button class="btn btn-red" onclick="setDepStatus('${d.id}','rejected')">Reject</button>`:''}
+    </div></div>`).join('')||'No deposits yet.';
+}
+async function approveDep(id,uid,amt){
+  const u=users.find(x=>x.uid===uid);
+  const newBal=Number(u?.wallet_balance||0)+Number(amt);
+  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
+  await sb.from('deposits').update({status:'approved'}).eq('id',id);
+  toast('Deposit Approved!'); loadAll();
+}
+async function setDepStatus(id,st){ await sb.from('deposits').update({status:st}).eq('id',id); loadAll(); }
+
+function renderWd(){
+  document.getElementById('wf-upi').classList.toggle('active',wdFilter==='upi');
+  document.getElementById('wf-bank').classList.toggle('active',wdFilter==='bank');
+  const list=wds.filter(x=>x.method===wdFilter);
+  wdList.innerHTML=list.map(w=>`<div class="row">
+    <div><b>${w.uid}</b> • ₹${w.amount}<br><small style="color:var(--muted);">${w.method==='upi'?('UPI: '+w.upi_id):(`${w.holder_name} | ${w.bank_name} | ${w.account_number} | ${w.ifsc}`)}</small></div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span class="badge b-${w.status}">${w.status}</span>
+      ${w.status==='pending'?`<button class="btn" onclick="approveWd('${w.id}','${w.uid}',${w.amount})">Approve</button><button class="btn btn-red" onclick="setWdStatus('${w.id}','rejected')">Reject</button>`:''}
+    </div></div>`).join('')||'No requests.';
+}
+async function approveWd(id,uid,amt){
+  const u=users.find(x=>x.uid===uid);
+  const newBal=Math.max(0,Number(u?.wallet_balance||0)-Number(amt));
+  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
+  await sb.from('withdrawals').update({status:'approved'}).eq('id',id);
+  toast('Withdrawal Approved!'); loadAll();
+}
+async function setWdStatus(id,st){ await sb.from('withdrawals').update({status:st}).eq('id',id); loadAll(); }
+
+function renderUsers(){
+  const q=(uSearch.value||'').toLowerCase();
+  const list=users.filter(u=>u.name.toLowerCase().includes(q)||u.phone.includes(q)||u.uid.toLowerCase().includes(q));
+  usersList.innerHTML=list.map(u=>`<div class="row">
+    <div><b>${u.name}</b> • ${u.phone} • ${u.uid}<br><small style="color:var(--accent);">Balance: ₹${u.wallet_balance}</small></div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sec" onclick="editBal('${u.uid}',${u.wallet_balance})">Edit Balance</button>
+    </div></div>`).join('')||'No users found.';
+}
+async function editBal(uid,cur){
+  const v=prompt('Enter new wallet balance for '+uid,cur); if(v===null) return;
+  await sb.from('users').update({wallet_balance:Number(v)}).eq('uid',uid);
+  toast('Balance Updated'); loadAll();
+}
+function renderProds(){
+  prodList.innerHTML=prods.map(p=>`<div class="row">
+    <div><b>${p.name}</b> — ₹${p.price} (${p.daily_pct}%/day for ${p.duration_days} days)</div>
+    <button class="btn btn-red" onclick="delProd('${p.id}')">Delete</button>
+  </div>`).join('')||'No plans yet.';
+}
+async function addProduct(){
+  if(!pName.value||!pPrice.value) return toast('Enter name and price');
+  await sb.from('products').insert({name:pName.value.trim(),price:Number(pPrice.value),daily_pct:Number(pPct.value||10),duration_days:Number(pDays.value||25),active:true});
+  pName.value=''; pPrice.value=''; toast('Plan Added!'); loadAll();
+}
+async function delProd(id){ await sb.from('products').delete().eq('id',id); loadAll(); }
+
+async function saveSettings(){
+  await sb.from('settings').update({notice:sNotice.value,whatsapp_link:sWa.value.trim(),telegram_link:sTg.value.trim(),admin_pin:sPin.value.trim()||'1234'}).eq('id',1);
+  toast('Settings Saved!'); loadAll();
+}
 </script>
+</body>
+</html>
