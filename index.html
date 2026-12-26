@@ -45,6 +45,7 @@
   .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
   .kpi b { font-size:22px; color:var(--gold); display:block; margin-top:4px; }
   .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid rgba(27,59,45,0.65); font-size:13px; }
+  .p-thumb { width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--border); background:#07140e; flex-shrink:0; }
   .badge { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700; }
   .b-pending { background:#451a03; color:#fbbf24; }
   .b-approved { background:#064e3b; color:#6ee7b7; }
@@ -137,6 +138,8 @@
         <div><label>Daily %</label><input id="pPct" type="number" value="10" /></div>
         <div><label>Days</label><input id="pDays" type="number" value="25" /></div>
       </div>
+      <label>Plan Image (Optional - Corner Thumbnail)</label>
+      <input id="pImgFile" type="file" accept="image/*" />
       <button class="btn" onclick="addProduct()">Add Plan</button>
     </div>
     <div class="card"><div id="prodList"></div></div>
@@ -276,28 +279,54 @@ function renderUsers(){
       <button class="btn btn-sec" onclick="editBal('${u.uid}',${u.wallet_balance})">Edit Balance</button>
     </div></div>`).join('')||'No users found.';
 }
-async function editBal(uid,cur){
-  const v=prompt('Enter new wallet balance for '+uid,cur); if(v===null) return;
-  await sb.from('users').update({wallet_balance:Number(Number(v).toFixed(2))}).eq('uid',uid);
-  toast('Balance Updated'); loadAll();
-}
 function renderProds(){
-  prodList.innerHTML=prods.map(p=>`<div class="row">
-    <div><b>${p.name}</b> — ₹${p.price} (${p.daily_pct}%/day for ${p.duration_days} days)</div>
-    <button class="btn btn-red" onclick="delProd('${p.id}')">Delete</button>
-  </div>`).join('')||'No plans yet.';
+  prodList.innerHTML=prods.map(p=>{
+    const price = Number(p.price || 0);
+    const pct = Number(p.daily_pct || 0);
+    const days = Number(p.duration_days || 0);
+    const totalReturn = (price * pct / 100) * days;
+    const thumb = p.image_url ? `<img src="${p.image_url}" class="p-thumb" alt="Plan" />` : `<div class="p-thumb" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);">IMG</div>`;
+    return `<div class="row">
+      <div style="display:flex;gap:10px;align-items:center;">
+        ${thumb}
+        <div>
+          <b>${p.name}</b> — ₹${price} (${pct}%/day × ${days}d)<br>
+          <small style="color:var(--gold);">Total Return: ₹${totalReturn.toFixed(0)}</small>
+        </div>
+      </div>
+      <button class="btn btn-red" onclick="delProd('${p.id}')">Delete</button>
+    </div>`;
+  }).join('')||'No plans yet.';
 }
 async function addProduct(){
   if(!pName.value||!pPrice.value) return toast('Enter name and price');
-  const {error}=await sb.from('products').insert({name:pName.value.trim(),price:Number(pPrice.value),daily_pct:Number(pPct.value||10),duration_days:Number(pDays.value||25),active:true});
+  let image_url = null;
+  const imgFile = pImgFile.files[0];
+  if(imgFile){
+    image_url = await uploadFile(imgFile,'products');
+    if(!image_url) return;
+  }
+  const {error}=await sb.from('products').insert({
+    name:pName.value.trim(),
+    price:Number(pPrice.value),
+    daily_pct:Number(pPct.value||10),
+    duration_days:Number(pDays.value||25),
+    image_url,
+    active:true
+  });
   if(error) return toast('Error: '+error.message);
-  pName.value=''; pPrice.value=''; toast('Plan Added!'); loadAll();
+  pName.value=''; pPrice.value=''; pImgFile.value=''; toast('Plan Added!'); loadAll();
 }
 async function delProd(id){
   if(!confirm('Kya aap sach me ye plan delete karna chahte hain?')) return;
   const {error}=await sb.from('products').delete().eq('id',id);
   if(error) return toast('Delete error: '+error.message);
   toast('Plan Deleted!'); loadAll();
+}
+async function editBal(uid,cur){
+  const v=prompt('Enter new wallet balance for '+uid,cur); if(v===null) return;
+  await sb.from('users').update({wallet_balance:Number(Number(v).toFixed(2))}).eq('uid',uid);
+  toast('Balance Updated'); loadAll();
 }
 async function saveSettings(){
   await sb.from('settings').update({notice:sNotice.value,whatsapp_link:sWa.value.trim(),telegram_link:sTg.value.trim(),admin_pin:sPin.value.trim()||'1234'}).eq('id',1);
