@@ -211,32 +211,33 @@ function renderDep(){
       ${d.status==='pending'?`<button class="btn" onclick="approveDep('${d.id}','${d.uid}',${d.amount})">Approve</button><button class="btn btn-red" onclick="setDepStatus('${d.id}','rejected')">Reject</button>`:''}
     </div></div>`).join('')||'No deposits yet.';
 }
-async function approveDep(id,uid,amt){
-  const u=users.find(x=>x.uid===uid);
-  const newBal=Number(u?.wallet_balance||0)+Number(amt);
-  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
-  await sb.from('deposits').update({status:'approved'}).eq('id',id);
-  toast('Deposit Approved!'); loadAll();
-}
-async function setDepStatus(id,st){ await sb.from('deposits').update({status:st}).eq('id',id); loadAll(); }
+async function approveDep(id, uid, amt){
+  const { data: dep } = await sb.from('deposits').select('status').eq('id', id).single();
+  if(!dep || dep.status !== 'pending') return toast('Already processed!');
 
-function renderWd(){
-  document.getElementById('wf-upi').classList.toggle('active',wdFilter==='upi');
-  document.getElementById('wf-bank').classList.toggle('active',wdFilter==='bank');
-  const list=wds.filter(x=>x.method===wdFilter);
-  wdList.innerHTML=list.map(w=>`<div class="row">
-    <div><b>${w.uid}</b> • ₹${w.amount}<br><small style="color:var(--muted);">${w.method==='upi'?('UPI: '+w.upi_id):(`${w.holder_name} | ${w.bank_name} | ${w.account_number} | ${w.ifsc}`)}</small></div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <span class="badge b-${w.status}">${w.status}</span>
-      ${w.status==='pending'?`<button class="btn" onclick="approveWd('${w.id}','${w.uid}',${w.amount})">Approve</button><button class="btn btn-red" onclick="setWdStatus('${w.id}','rejected')">Reject</button>`:''}
-    </div></div>`).join('')||'No requests.';
+  const { data: u } = await sb.from('users').select('wallet_balance').eq('uid', uid).single();
+  const newBal = Number((Number(u?.wallet_balance || 0) + Number(amt)).toFixed(2));
+
+  await sb.from('users').update({ wallet_balance: newBal }).eq('uid', uid);
+  await sb.from('deposits').update({ status: 'approved' }).eq('id', id);
+  toast('Deposit Approved! New Balance: ₹' + newBal);
+  loadAll();
 }
-async function approveWd(id,uid,amt){
-  const u=users.find(x=>x.uid===uid);
-  const newBal=Math.max(0,Number(u?.wallet_balance||0)-Number(amt));
-  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
-  await sb.from('withdrawals').update({status:'approved'}).eq('id',id);
-  toast('Withdrawal Approved!'); loadAll();
+
+async function approveWd(id, uid, amt){
+  const { data: wd } = await sb.from('withdrawals').select('status').eq('id', id).single();
+  if(!wd || wd.status !== 'pending') return toast('Already processed!');
+
+  const { data: u } = await sb.from('users').select('wallet_balance').eq('uid', uid).single();
+  const curBal = Number(u?.wallet_balance || 0);
+  if(curBal < Number(amt)) return toast('Insufficient user balance!');
+
+  const newBal = Number((curBal - Number(amt)).toFixed(2));
+  await sb.from('users').update({ wallet_balance: newBal }).eq('uid', uid);
+  await sb.from('withdrawals').update({ status: 'approved' }).eq('id', id);
+  toast('Withdrawal Approved! New Balance: ₹' + newBal);
+  loadAll();
+}
 }
 async function setWdStatus(id,st){ await sb.from('withdrawals').update({status:st}).eq('id',id); loadAll(); }
 
