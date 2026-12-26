@@ -1,139 +1,240 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Admin Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Creama Ventures</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root { --bg:#06100c; --card:#0b1913; --border:#1b3b2d; --accent:#10b981; --text:#ecfdf5; --muted:#a7f3d0; --danger:#ef4444; --warn:#f59e0b; }
+  :root { --bg:#06100c; --card:#0b1913; --border:#1b3b2d; --accent:#10b981; --accent-d:#059669; --text:#ecfdf5; --muted:#86efac; --dim:#6b7280; --danger:#ef4444; --warn:#f59e0b; }
   * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; }
+  body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:76px; }
   .hidden { display:none !important; }
-  .wrap { max-width:980px; margin:0 auto; padding:14px; }
+  .wrap { max-width:440px; margin:0 auto; padding:14px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .btn { padding:8px 14px; border:none; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; background:var(--accent); color:#042f2e; }
+  h1,h2,h3,p { margin:0; }
+  .btn { width:100%; padding:11px 14px; border:none; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer; background:var(--accent); color:#042f2e; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
   .btn-sec { background:#132a20; color:var(--text); border:1px solid var(--border); }
-  .btn-red { background:var(--danger); color:#fff; }
-  input, select { width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:#07140e; color:var(--text); font-size:13px; margin:4px 0 10px; }
-  label { font-size:12px; color:var(--muted); font-weight:600; }
-  .nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
-  .nav button { padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:600; cursor:pointer; }
-  .nav button.active { background:var(--accent); color:#042f2e; border-color:var(--accent); }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:12px; }
-  .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
-  .kpi b { font-size:22px; color:var(--accent); display:block; margin-top:4px; }
-  .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .btn-sm { width:auto; padding:6px 10px; font-size:12px; border-radius:8px; }
+  input, select { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#07140e; color:var(--text); font-size:14px; margin-top:5px; margin-bottom:10px; outline:none; }
+  input:focus { border-color:var(--accent); }
+  label { font-size:12px; color:#a7f3d0; font-weight:600; display:block; }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tab { flex:1; padding:9px; border-radius:10px; border:1px solid var(--border); background:#07140e; color:#a7f3d0; font-weight:600; cursor:pointer; text-align:center; font-size:13px; }
+  .tab.active { background:var(--accent); color:#042f2e; border-color:var(--accent); }
+  .hdr { position:sticky; top:0; z-index:20; background:rgba(6,16,12,.95); border-bottom:1px solid var(--border); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; max-width:440px; margin:0 auto; }
+  .pill { background:#132a20; border:1px solid var(--border); padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer; }
+  .marquee { background:#0d261b; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-size:12px; color:#a7f3d0; margin-bottom:12px; overflow:hidden; white-space:nowrap; }
+  .marquee span { display:inline-block; padding-left:100%; animation:mq 16s linear infinite; }
+  @keyframes mq { 0%{transform:translateX(0)} 100%{transform:translateX(-100%)} }
+  .bal { font-size:28px; font-weight:800; color:var(--accent); margin:4px 0 8px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .bnav { position:fixed; bottom:0; left:0; right:0; background:#07140e; border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 4px; z-index:30; }
+  .bnav button { background:none; border:none; color:#9ca3af; font-size:11px; font-weight:600; cursor:pointer; padding:4px 8px; }
+  .bnav button.active { color:var(--accent); }
+  .fab { position:fixed; right:16px; bottom:74px; z-index:35; background:var(--accent); color:#042f2e; border:none; border-radius:999px; padding:11px 16px; font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 6px 18px rgba(16,185,129,.35); }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal { background:var(--card); border:1px solid var(--border); border-radius:16px; width:100%; max-width:360px; padding:18px; max-height:85vh; overflow:auto; }
   .badge { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700; }
   .b-pending { background:#451a03; color:#fbbf24; }
   .b-approved { background:#064e3b; color:#6ee7b7; }
   .b-rejected { background:#450a0a; color:#fca5a5; }
-  .toast { position:fixed; top:14px; right:14px; background:#065f46; color:#ecfdf5; padding:9px 14px; border-radius:8px; font-size:13px; font-weight:600; z-index:99; }
+  .qrbox { text-align:center; background:#fff; padding:10px; border-radius:12px; display:inline-block; margin:8px auto; }
+  .qrbox img { width:190px; height:190px; object-fit:contain; display:block; }
+  .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); background:#065f46; color:#ecfdf5; padding:9px 16px; border-radius:999px; font-size:13px; font-weight:600; z-index:90; box-shadow:0 4px 12px rgba(0,0,0,.4); max-width:90%; text-align:center; }
 </style>
 </head>
 <body>
+
 <div id="toast" class="toast hidden"></div>
 
-<!-- PIN LOCK -->
-<div id="pinScreen" class="wrap" style="max-width:340px;padding-top:90px;">
-  <div class="card" style="text-align:center;">
-    <h2 style="margin:0 0 8px;color:var(--accent);">Admin Login</h2>
-    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Enter Admin PIN (Default: 1234)</p>
-    <input id="pinInp" type="password" placeholder="PIN" style="text-align:center;font-size:18px;letter-spacing:4px;" />
-    <button class="btn" style="width:100%;" onclick="unlock()">Unlock Panel</button>
+<!-- AUTH SCREEN (Branding strictly here) -->
+<div id="authScreen" class="wrap" style="padding-top:40px;">
+  <div style="text-align:center;margin-bottom:22px;">
+    <h1 style="font-size:26px;color:var(--accent);letter-spacing:.3px;">Creama Ventures</h1>
+    <p style="font-size:13px;color:#a7f3d0;margin-top:4px;">Smart Investment & Daily Rewards</p>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <div id="tabLogin" class="tab active" onclick="switchAuth('login')">Login</div>
+      <div id="tabReg" class="tab" onclick="switchAuth('reg')">Register</div>
+    </div>
+    <form id="loginForm" onsubmit="doLogin(event)">
+      <label>Phone Number or UID</label>
+      <input id="lUser" required placeholder="10-digit phone or IG-XXXXXX" />
+      <label>Password</label>
+      <input id="lPass" type="password" required placeholder="Enter password" />
+      <button class="btn" type="submit" id="lBtn">Login</button>
+    </form>
+    <form id="regForm" class="hidden" onsubmit="doRegister(event)">
+      <label>Full Name</label>
+      <input id="rName" required placeholder="Your full name" />
+      <label>10-Digit Phone Number</label>
+      <input id="rPhone" required maxlength="10" pattern="[0-9]{10}" placeholder="e.g. 9876543210" />
+      <label>Password</label>
+      <input id="rPass" type="password" required minlength="4" placeholder="Min 4 characters" />
+      <label>Referral Code (Optional)</label>
+      <input id="rRef" placeholder="IG-XXXXXX" />
+      <button class="btn" type="submit" id="rBtn">Create Account</button>
+    </form>
   </div>
 </div>
 
-<!-- ADMIN APP -->
-<div id="adminApp" class="wrap hidden">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-    <h2 style="margin:0;color:var(--accent);">Control Panel</h2>
-    <button class="btn btn-sec" onclick="loadAll()">Refresh</button>
-  </div>
-
-  <div class="nav">
-    <button id="t-dash" class="active" onclick="tab('dash')">Dashboard</button>
-    <button id="t-qr" onclick="tab('qr')">QR Manager</button>
-    <button id="t-dep" onclick="tab('dep')">Deposits</button>
-    <button id="t-wd" onclick="tab('wd')">Withdrawals</button>
-    <button id="t-users" onclick="tab('users')">Users</button>
-    <button id="t-prod" onclick="tab('prod')">Products</button>
-    <button id="t-set" onclick="tab('set')">Settings</button>
-  </div>
-
-  <!-- DASHBOARD -->
-  <div id="v-dash">
-    <div class="kpis">
-      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Total Users</span><b id="kUsers">0</b></div>
-      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Pending Deposits</span><b id="kDep">0</b></div>
-      <div class="kpi"><span style="font-size:12px;color:var(--muted);">Pending Withdrawals</span><b id="kWd">0</b></div>
+<!-- MAIN APP -->
+<div id="appScreen" class="hidden">
+  <div class="hdr">
+    <div class="pill" onclick="copyText(currentUser.uid,'UID Copied!')">UID: <span id="hdrUid"></span> ⧉</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <div class="pill" onclick="showTab('deposit')">₹<span id="hdrBal">0</span></div>
+      <button class="btn btn-sec btn-sm" onclick="openModal('termsModal')">i</button>
+      <button class="btn btn-sec btn-sm" onclick="doLogout()">Out</button>
     </div>
   </div>
 
-  <!-- QR MANAGER -->
-  <div id="v-qr" class="hidden">
-    <div class="card">
-      <h3 style="margin:0 0 8px;">Global Default QR</h3>
-      <div id="gQrPrev" style="margin-bottom:8px;"></div>
-      <input type="file" id="gQrFile" accept="image/*" />
-      <button class="btn" onclick="uploadGlobalQR()">Upload Global QR</button>
-    </div>
-    <div class="card">
-      <h3 style="margin:0 0 8px;">Per-User Custom QR</h3>
-      <div id="uQrList"></div>
-    </div>
-  </div>
-
-  <!-- DEPOSITS -->
-  <div id="v-dep" class="hidden">
-    <div class="card"><div id="depList"></div></div>
-  </div>
-
-  <!-- WITHDRAWALS -->
-  <div id="v-wd" class="hidden">
-    <div class="nav">
-      <button id="wf-upi" class="active" onclick="wdFilter='upi';renderWd()">UPI Requests</button>
-      <button id="wf-bank" onclick="wdFilter='bank';renderWd()">Bank Requests</button>
-    </div>
-    <div class="card"><div id="wdList"></div></div>
-  </div>
-
-  <!-- USERS -->
-  <div id="v-users" class="hidden">
-    <div class="card">
-      <input id="uSearch" placeholder="Search by Phone, UID, or Name..." oninput="renderUsers()" />
-      <div id="usersList"></div>
-    </div>
-  </div>
-
-  <!-- PRODUCTS -->
-  <div id="v-prod" class="hidden">
-    <div class="card">
-      <h3 style="margin:0 0 8px;">Add New Plan</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
-        <div><label>Plan Name</label><input id="pName" placeholder="Starter Plan" /></div>
-        <div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="500" /></div>
-        <div><label>Daily %</label><input id="pPct" type="number" value="10" /></div>
-        <div><label>Days</label><input id="pDays" type="number" value="25" /></div>
+  <div class="wrap">
+    <!-- HOME -->
+    <div id="view-home">
+      <div class="marquee"><span id="noticeTxt">Welcome to the platform!</span></div>
+      <div class="card">
+        <p style="font-size:12px;color:#a7f3d0;">Available Wallet Balance</p>
+        <div class="bal">₹<span id="homeBal">0.00</span></div>
+        <div class="grid3">
+          <button class="btn btn-sm" onclick="showTab('deposit')">Deposit</button>
+          <button class="btn btn-sec btn-sm" onclick="showTab('withdraw')">Withdraw</button>
+          <button class="btn btn-sec btn-sm" onclick="showTab('plans')">Plans</button>
+        </div>
       </div>
-      <button class="btn" onclick="addProduct()">Add Plan</button>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:8px;">Active Investments (<span id="actCnt">0</span>)</h3>
+        <div id="homeInvList" style="font-size:13px;color:#9ca3af;">No active plans yet.</div>
+      </div>
     </div>
-    <div class="card"><div id="prodList"></div></div>
+
+    <!-- PLANS -->
+    <div id="view-plans" class="hidden">
+      <h2 style="font-size:16px;margin-bottom:10px;">Investment Plans</h2>
+      <div id="plansList"></div>
+      <h2 style="font-size:16px;margin:14px 0 10px;">My Active Plans</h2>
+      <div id="myInvList"></div>
+    </div>
+
+    <!-- DEPOSIT -->
+    <div id="view-deposit" class="hidden">
+      <div class="card" style="text-align:center;">
+        <h3 style="font-size:15px;">Scan QR to Deposit</h3>
+        <p style="font-size:11px;color:#a7f3d0;margin:4px 0;">Minimum deposit: <b>₹300</b></p>
+        <div id="qrContainer" style="margin:8px 0;color:#9ca3af;font-size:12px;">QR not uploaded yet by Admin.</div>
+        <div id="qrTypeLbl" style="font-size:11px;color:#6ee7b7;"></div>
+      </div>
+      <div class="card">
+        <form onsubmit="submitDeposit(event)">
+          <label>Deposit Amount (₹, Min 300)</label>
+          <input id="dAmt" type="number" min="300" required placeholder="300" />
+          <label>12-Digit UTR / Transaction ID</label>
+          <input id="dUtr" required placeholder="Enter UTR number" />
+          <label>Payment Screenshot</label>
+          <input id="dFile" type="file" accept="image/*" required />
+          <button class="btn" type="submit" id="dBtn">Submit Deposit Request</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- WITHDRAW -->
+    <div id="view-withdraw" class="hidden">
+      <div id="winWarn" class="card hidden" style="border-color:var(--warn);color:#fde68a;font-size:12px;">
+        Withdrawals are open strictly between <b>10:00 AM and 10:00 PM IST</b>.
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <div id="wtUpi" class="tab active" onclick="switchW('upi')">UPI</div>
+          <div id="wtBank" class="tab" onclick="switchW('bank')">Bank Account</div>
+        </div>
+        <form onsubmit="submitWithdraw(event)">
+          <label>Amount (₹, Min 200)</label>
+          <input id="wAmt" type="number" min="200" required placeholder="200" />
+          <div id="wUpiFields">
+            <label>UPI ID</label>
+            <input id="wUpiId" placeholder="name@upi" />
+          </div>
+          <div id="wBankFields" class="hidden">
+            <label>Account Holder Name</label>
+            <input id="wHolder" placeholder="Full Name" />
+            <label>Bank Name</label>
+            <input id="wBank" placeholder="e.g. SBI, HDFC" />
+            <label>Account Number</label>
+            <input id="wAcc" placeholder="Account Number" />
+            <label>IFSC Code</label>
+            <input id="wIfsc" placeholder="SBIN0001234" />
+          </div>
+          <button class="btn" type="submit" id="wBtn">Request Withdrawal</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="view-profile" class="hidden">
+      <div class="card">
+        <h3 id="pName" style="font-size:16px;"></h3>
+        <p style="font-size:13px;color:#a7f3d0;margin:4px 0;">Phone: <span id="pPhone"></span></p>
+        <p style="font-size:13px;color:#a7f3d0;">UID: <b id="pUid"></b></p>
+        <button class="btn btn-sec btn-sm" style="margin-top:8px;" onclick="copyRef()">Copy Referral Link</button>
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:8px;">Recent Ledger</h3>
+        <div id="ledgerList" style="font-size:12px;"></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:8px;">Change Password</h3>
+        <form onsubmit="changePass(event)">
+          <input id="npPass" type="password" minlength="4" required placeholder="New Password" />
+          <button class="btn btn-sec" type="submit">Update Password</button>
+        </form>
+      </div>
+      <button class="btn" style="background:var(--danger);color:#fff;" onclick="doLogout()">Logout</button>
+    </div>
   </div>
 
-  <!-- SETTINGS -->
-  <div id="v-set" class="hidden">
-    <div class="card">
-      <label>Notice Marquee Text</label>
-      <input id="sNotice" />
-      <label>WhatsApp Support Link (e.g. https://wa.me/91XXXXXXXXXX)</label>
-      <input id="sWa" />
-      <label>Telegram Channel Link (e.g. https://t.me/channel)</label>
-      <input id="sTg" />
-      <label>Admin PIN</label>
-      <input id="sPin" />
-      <button class="btn" onclick="saveSettings()">Save Settings</button>
+  <!-- FLOATING SUPPORT FAB -->
+  <button class="fab" onclick="openSupport()">Support</button>
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <button id="nb-home" class="active" onclick="showTab('home')">Home</button>
+    <button id="nb-plans" onclick="showTab('plans')">Plans</button>
+    <button id="nb-deposit" onclick="showTab('deposit')">Deposit</button>
+    <button id="nb-withdraw" onclick="showTab('withdraw')">Withdraw</button>
+    <button id="nb-profile" onclick="showTab('profile')">Profile</button>
+  </div>
+</div>
+
+<!-- SUPPORT MODAL -->
+<div id="supportModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('supportModal')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3>Official Support</h3>
+      <button class="btn btn-sec btn-sm" onclick="closeModal('supportModal')">X</button>
     </div>
+    <p style="font-size:13px;color:#a7f3d0;margin-bottom:14px;">Updates aur instant help ke liye connect karein:</p>
+    <a id="waLink" href="#" target="_blank" rel="noopener" class="btn" style="display:block;text-align:center;text-decoration:none;background:#16a34a;color:#fff;margin-bottom:10px;">WhatsApp Support</a>
+    <a id="tgLink" href="#" target="_blank" rel="noopener" class="btn" style="display:block;text-align:center;text-decoration:none;background:#0284c7;color:#fff;">Telegram Channel</a>
+  </div>
+</div>
+
+<!-- TERMS MODAL -->
+<div id="termsModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('termsModal')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3>Terms & Conditions</h3>
+      <button class="btn btn-sec btn-sm" onclick="closeModal('termsModal')">X</button>
+    </div>
+    <ul style="font-size:12px;color:#d1fae5;padding-left:18px;line-height:1.6;">
+      <li>Minimum deposit is ₹300 with valid UTR and screenshot.</li>
+      <li>Minimum withdrawal is ₹200 (10:00 AM – 10:00 PM IST only).</li>
+      <li>All deposit and withdrawal requests require manual Admin verification.</li>
+      <li>Plan principal is non-refundable; rewards accrue daily as per active plan.</li>
+    </ul>
   </div>
 </div>
 
@@ -142,135 +243,196 @@ const SUPABASE_URL = 'https://qwvefmjqapsfqqwwbjtv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3dmVmbWpxYXBzZnFxd3dianR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTAyODksImV4cCI6MjExMzc4NjI4OX0.Ztg1C8gY6u-mBZolPmEEgw734qO-WpCg7Ki6LvmeDao';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let settings={}, users=[], deps=[], wds=[], prods=[], wdFilter='upi';
-function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2400); }
-function tab(k){
-  ['dash','qr','dep','wd','users','prod','set'].forEach(x=>{
-    document.getElementById('v-'+x).classList.toggle('hidden',x!==k);
-    document.getElementById('t-'+x).classList.toggle('active',x===k);
+let currentUser = null, appSettings = {}, wMethod = 'upi';
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3200); }
+function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+function copyText(txt,msg){ navigator.clipboard?.writeText(txt); toast(msg||'Copied!'); }
+function switchAuth(m){
+  document.getElementById('loginForm').classList.toggle('hidden',m!=='login');
+  document.getElementById('regForm').classList.toggle('hidden',m!=='reg');
+  document.getElementById('tabLogin').classList.toggle('active',m==='login');
+  document.getElementById('tabReg').classList.toggle('active',m==='reg');
+}
+function showTab(t){
+  ['home','plans','deposit','withdraw','profile'].forEach(k=>{
+    document.getElementById('view-'+k).classList.toggle('hidden',k!==t);
+    document.getElementById('nb-'+k).classList.toggle('active',k===t);
   });
+  if(t==='plans') loadPlans();
+  if(t==='deposit') loadQR();
+  if(t==='withdraw') checkWindow();
+  if(t==='profile') loadLedger();
 }
-async function unlock(){
-  const {data}=await sb.from('settings').select('*').eq('id',1).maybeSingle();
-  settings=data||{admin_pin:'1234'};
-  if(pinInp.value.trim()!==String(settings.admin_pin||'1234')) return toast('Wrong PIN');
-  pinScreen.classList.add('hidden'); adminApp.classList.remove('hidden'); loadAll();
+function switchW(m){
+  wMethod=m;
+  document.getElementById('wtUpi').classList.toggle('active',m==='upi');
+  document.getElementById('wtBank').classList.toggle('active',m==='bank');
+  document.getElementById('wUpiFields').classList.toggle('hidden',m!=='upi');
+  document.getElementById('wBankFields').classList.toggle('hidden',m!=='bank');
 }
-async function loadAll(){
-  const [s,u,d,w,p]=await Promise.all([
-    sb.from('settings').select('*').eq('id',1).maybeSingle(),
-    sb.from('users').select('*').order('created_at',{ascending:false}),
-    sb.from('deposits').select('*').order('created_at',{ascending:false}),
-    sb.from('withdrawals').select('*').order('created_at',{ascending:false}),
-    sb.from('products').select('*').order('price')
-  ]);
-  settings=s.data||{}; users=u.data||[]; deps=d.data||[]; wds=w.data||[]; prods=p.data||[];
-  kUsers.textContent=users.length;
-  kDep.textContent=deps.filter(x=>x.status==='pending').length;
-  kWd.textContent=wds.filter(x=>x.status==='pending').length;
-  sNotice.value=settings.notice||''; sWa.value=settings.whatsapp_link||''; sTg.value=settings.telegram_link||''; sPin.value=settings.admin_pin||'1234';
-  gQrPrev.innerHTML=settings.global_qr_url?`<img src="${settings.global_qr_url}" style="width:130px;border-radius:8px;background:#fff;padding:4px;" />`:'No Global QR uploaded.';
-  renderQR(); renderDep(); renderWd(); renderUsers(); renderProds();
+function checkWindow(){
+  const now=new Date(), ist=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  const h=ist.getHours(), ok=(h>=10 && h<22);
+  document.getElementById('winWarn').classList.toggle('hidden',ok);
+  document.getElementById('wBtn').disabled=!ok;
 }
-async function uploadFile(file,folder){
-  const path=`${folder}/${Date.now()}_${file.name.replace(/\s+/g,'')}`;
-  const {error}=await sb.storage.from('uploads').upload(path,file);
-  if(error) { toast(error.message); return null; }
-  return sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
-}
-async function uploadGlobalQR(){
-  const f=gQrFile.files[0]; if(!f) return toast('Select QR image');
-  const url=await uploadFile(f,'qr'); if(!url) return;
-  await sb.from('settings').update({global_qr_url:url}).eq('id',1);
-  toast('Global QR Updated!'); loadAll();
-}
-function renderQR(){
-  uQrList.innerHTML=users.map(u=>`<div class="row">
-    <div><b>${u.name}</b> (${u.phone})<br><small style="color:var(--muted);">${u.uid} • ${u.custom_qr_url?'Custom QR Active':'Using Global'}</small></div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <input type="file" accept="image/*" style="width:160px;margin:0;" onchange="setUserQR('${u.uid}',this.files[0])" />
-      ${u.custom_qr_url?`<button class="btn btn-red" onclick="clearUserQR('${u.uid}')">Reset</button>`:''}
-    </div></div>`).join('')||'No users yet.';
-}
-async function setUserQR(uid,file){
-  if(!file) return;
-  const url=await uploadFile(file,'qr'); if(!url) return;
-  await sb.from('users').update({custom_qr_url:url}).eq('uid',uid);
-  toast('Custom QR set for '+uid); loadAll();
-}
-async function clearUserQR(uid){
-  await sb.from('users').update({custom_qr_url:null}).eq('uid',uid);
-  toast('Reset to Global QR'); loadAll();
-}
-function renderDep(){
-  depList.innerHTML=deps.map(d=>`<div class="row">
-    <div><b>${d.uid}</b> • ₹${d.amount} • UTR: ${d.utr}<br>
-    ${d.screenshot_url?`<a href="${d.screenshot_url}" target="_blank" style="color:var(--accent);font-size:12px;">View Screenshot</a>`:''}</div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <span class="badge b-${d.status}">${d.status}</span>
-      ${d.status==='pending'?`<button class="btn" onclick="approveDep('${d.id}','${d.uid}',${d.amount})">Approve</button><button class="btn btn-red" onclick="setDepStatus('${d.id}','rejected')">Reject</button>`:''}
-    </div></div>`).join('')||'No deposits yet.';
-}
-async function approveDep(id,uid,amt){
-  const u=users.find(x=>x.uid===uid);
-  const newBal=Number(u?.wallet_balance||0)+Number(amt);
-  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
-  await sb.from('deposits').update({status:'approved'}).eq('id',id);
-  toast('Deposit Approved!'); loadAll();
-}
-async function setDepStatus(id,st){ await sb.from('deposits').update({status:st}).eq('id',id); loadAll(); }
+function genUID(){ return 'IG-'+Math.floor(100000+Math.random()*900000); }
 
-function renderWd(){
-  document.getElementById('wf-upi').classList.toggle('active',wdFilter==='upi');
-  document.getElementById('wf-bank').classList.toggle('active',wdFilter==='bank');
-  const list=wds.filter(x=>x.method===wdFilter);
-  wdList.innerHTML=list.map(w=>`<div class="row">
-    <div><b>${w.uid}</b> • ₹${w.amount}<br><small style="color:var(--muted);">${w.method==='upi'?('UPI: '+w.upi_id):(`${w.holder_name} | ${w.bank_name} | ${w.account_number} | ${w.ifsc}`)}</small></div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <span class="badge b-${w.status}">${w.status}</span>
-      ${w.status==='pending'?`<button class="btn" onclick="approveWd('${w.id}','${w.uid}',${w.amount})">Approve</button><button class="btn btn-red" onclick="setWdStatus('${w.id}','rejected')">Reject</button>`:''}
-    </div></div>`).join('')||'No requests.';
+async function doRegister(e){
+  e.preventDefault();
+  rBtn.disabled=true; rBtn.textContent='Creating...';
+  try {
+    const name=rName.value.trim(), phone=rPhone.value.trim(), password=rPass.value, referred_by=rRef.value.trim()||null;
+    const uid=genUID();
+    const {data,error}=await sb.from('users').insert({uid,name,phone,password,referred_by,wallet_balance:0}).select().single();
+    if(error) {
+      toast(error.message.includes('unique')?'Phone already registered!':error.message);
+    } else {
+      currentUser=data; localStorage.setItem('cv_uid',data.uid); enterApp(); toast('Registered! UID: '+uid);
+    }
+  } catch(err){ toast('Network error: '+err.message); }
+  rBtn.disabled=false; rBtn.textContent='Create Account';
 }
-async function approveWd(id,uid,amt){
-  const u=users.find(x=>x.uid===uid);
-  const newBal=Math.max(0,Number(u?.wallet_balance||0)-Number(amt));
-  await sb.from('users').update({wallet_balance:newBal}).eq('uid',uid);
-  await sb.from('withdrawals').update({status:'approved'}).eq('id',id);
-  toast('Withdrawal Approved!'); loadAll();
+async function doLogin(e){
+  e.preventDefault();
+  lBtn.disabled=true; lBtn.textContent='Logging in...';
+  try {
+    const u=lUser.value.trim(), p=lPass.value;
+    const col=u.startsWith('IG-')?'uid':'phone';
+    const {data,error}=await sb.from('users').select('*').eq(col,u).eq('password',p).maybeSingle();
+    if(error) toast(error.message);
+    else if(!data) toast('Invalid credentials');
+    else { currentUser=data; localStorage.setItem('cv_uid',data.uid); enterApp(); }
+  } catch(err){ toast('Network error: '+err.message); }
+  lBtn.disabled=false; lBtn.textContent='Login';
 }
-async function setWdStatus(id,st){ await sb.from('withdrawals').update({status:st}).eq('id',id); loadAll(); }
+function doLogout(){ localStorage.removeItem('cv_uid'); currentUser=null; location.reload(); }
 
-function renderUsers(){
-  const q=(uSearch.value||'').toLowerCase();
-  const list=users.filter(u=>u.name.toLowerCase().includes(q)||u.phone.includes(q)||u.uid.toLowerCase().includes(q));
-  usersList.innerHTML=list.map(u=>`<div class="row">
-    <div><b>${u.name}</b> • ${u.phone} • ${u.uid}<br><small style="color:var(--accent);">Balance: ₹${u.wallet_balance}</small></div>
-    <div style="display:flex;gap:6px;">
-      <button class="btn btn-sec" onclick="editBal('${u.uid}',${u.wallet_balance})">Edit Balance</button>
-    </div></div>`).join('')||'No users found.';
+async function enterApp(){
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  try {
+    const {data:s}=await sb.from('settings').select('*').eq('id',1).maybeSingle();
+    if(s){ appSettings=s; document.getElementById('noticeTxt').textContent=s.notice||'Welcome!'; }
+  } catch(e){}
+  await refreshUser();
+  loadPlans();
+  showTab('home');
 }
-async function editBal(uid,cur){
-  const v=prompt('Enter new wallet balance for '+uid,cur); if(v===null) return;
-  await sb.from('users').update({wallet_balance:Number(v)}).eq('uid',uid);
-  toast('Balance Updated'); loadAll();
+async function refreshUser(){
+  if(!currentUser) return;
+  const {data}=await sb.from('users').select('*').eq('uid',currentUser.uid).maybeSingle();
+  if(data){
+    currentUser=data;
+    hdrUid.textContent=data.uid; hdrBal.textContent=Number(data.wallet_balance||0).toFixed(0);
+    homeBal.textContent=Number(data.wallet_balance||0).toFixed(2);
+    pName.textContent=data.name; pPhone.textContent=data.phone; pUid.textContent=data.uid;
+  }
 }
-function renderProds(){
-  prodList.innerHTML=prods.map(p=>`<div class="row">
-    <div><b>${p.name}</b> — ₹${p.price} (${p.daily_pct}%/day for ${p.duration_days} days)</div>
-    <button class="btn btn-red" onclick="delProd('${p.id}')">Delete</button>
-  </div>`).join('')||'No plans yet.';
+async function loadQR(){
+  await refreshUser();
+  const url=currentUser.custom_qr_url||appSettings.global_qr_url||'';
+  if(url){
+    qrContainer.innerHTML=`<div class="qrbox"><img src="${url}" alt="QR" /></div>`;
+    qrTypeLbl.textContent=currentUser.custom_qr_url?'Assigned Personal QR':'Official Global QR';
+  } else {
+    qrContainer.textContent='QR not uploaded yet by Admin.'; qrTypeLbl.textContent='';
+  }
 }
-async function addProduct(){
-  if(!pName.value||!pPrice.value) return toast('Enter name and price');
-  await sb.from('products').insert({name:pName.value.trim(),price:Number(pPrice.value),daily_pct:Number(pPct.value||10),duration_days:Number(pDays.value||25),active:true});
-  pName.value=''; pPrice.value=''; toast('Plan Added!'); loadAll();
+async function submitDeposit(e){
+  e.preventDefault();
+  const amt=Number(dAmt.value), utr=dUtr.value.trim(), file=dFile.files[0];
+  if(amt<300) return toast('Min deposit ₹300');
+  dBtn.disabled=true; dBtn.textContent='Uploading...';
+  let shot='';
+  if(file){
+    const path=`deposits/${currentUser.uid}_${Date.now()}.jpg`;
+    const {error:upErr}=await sb.storage.from('uploads').upload(path,file);
+    if(!upErr) shot=sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+  }
+  const {error}=await sb.from('deposits').insert({uid:currentUser.uid,amount:amt,utr,screenshot_url:shot,qr_type:currentUser.custom_qr_url?'custom':'global',status:'pending'});
+  dBtn.disabled=false; dBtn.textContent='Submit Deposit Request';
+  if(error) return toast(error.message);
+  toast('Deposit submitted! Pending approval.'); e.target.reset();
 }
-async function delProd(id){ await sb.from('products').delete().eq('id',id); loadAll(); }
+async function submitWithdraw(e){
+  e.preventDefault();
+  const amt=Number(wAmt.value);
+  if(amt<200) return toast('Min withdrawal ₹200');
+  if(amt>Number(currentUser.wallet_balance)) return toast('Insufficient balance');
+  const payload={uid:currentUser.uid,method:wMethod,amount:amt,status:'pending'};
+  if(wMethod==='upi'){ payload.upi_id=wUpiId.value.trim(); if(!payload.upi_id) return toast('Enter UPI ID'); }
+  else { payload.holder_name=wHolder.value.trim(); payload.bank_name=wBank.value.trim(); payload.account_number=wAcc.value.trim(); payload.ifsc=wIfsc.value.trim(); if(!payload.account_number) return toast('Enter bank details'); }
+  const {error}=await sb.from('withdrawals').insert(payload);
+  if(error) return toast(error.message);
+  toast('Withdrawal requested!'); e.target.reset();
+}
+async function loadPlans(){
+  const {data:prods}=await sb.from('products').select('*').eq('active',true).order('price');
+  plansList.innerHTML=(prods&&prods.length)?prods.map(p=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;"><b>${p.name}</b><b style="color:var(--accent);">₹${p.price}</b></div>
+      <p style="font-size:12px;color:#a7f3d0;margin:6px 0;">Daily: ${p.daily_pct}% (₹${(p.price*p.daily_pct/100).toFixed(0)}/day) • ${p.duration_days} Days</p>
+      <button class="btn btn-sm" onclick="buyPlan('${p.id}','${p.name}',${p.price},${p.daily_pct},${p.duration_days})">Buy Plan</button>
+    </div>`).join(''):'<div class="card" style="font-size:13px;color:#9ca3af;">No plans available yet.</div>';
 
-async function saveSettings(){
-  await sb.from('settings').update({notice:sNotice.value,whatsapp_link:sWa.value.trim(),telegram_link:sTg.value.trim(),admin_pin:sPin.value.trim()||'1234'}).eq('id',1);
-  toast('Settings Saved!'); loadAll();
+  const {data:invs}=await sb.from('investments').select('*').eq('uid',currentUser.uid).order('created_at',{ascending:false});
+  actCnt.textContent=invs?invs.length:0;
+  const html=(invs&&invs.length)?invs.map(i=>{
+    const hrs=(Date.now()-new Date(i.last_claim_at).getTime())/36e5;
+    const can=hrs>=24 && i.days_claimed<i.duration_days;
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;"><b>${i.product_name}</b><span style="font-size:12px;color:#6ee7b7;">Day ${i.days_claimed}/${i.duration_days}</span></div>
+      <p style="font-size:12px;color:#a7f3d0;margin:6px 0;">Daily Reward: ₹${i.daily_reward}</p>
+      <button class="btn btn-sm" ${can?'':'disabled'} onclick="claimReward('${i.id}',${i.daily_reward},${i.days_claimed})">${can?'Claim ₹'+i.daily_reward:'Next claim after 24h'}</button>
+    </div>`;
+  }).join(''):'<div style="font-size:13px;color:#9ca3af;">No active plans yet.</div>';
+  myInvList.innerHTML=html; homeInvList.innerHTML=html;
 }
+async function buyPlan(id,name,price,pct,days){
+  if(Number(currentUser.wallet_balance)<price) return toast('Insufficient wallet balance');
+  const newBal=Number(currentUser.wallet_balance)-price;
+  await sb.from('users').update({wallet_balance:newBal}).eq('uid',currentUser.uid);
+  await sb.from('investments').insert({uid:currentUser.uid,product_id:id,product_name:name,amount:price,daily_reward:price*pct/100,duration_days:days,days_claimed:0});
+  await refreshUser(); loadPlans(); toast('Plan Activated!');
+}
+async function claimReward(invId,reward,claimed){
+  const newBal=Number(currentUser.wallet_balance)+Number(reward);
+  await sb.from('users').update({wallet_balance:newBal}).eq('uid',currentUser.uid);
+  await sb.from('investments').update({days_claimed:claimed+1,last_claim_at:new Date().toISOString()}).eq('id',invId);
+  await refreshUser(); loadPlans(); toast('Claimed ₹'+reward);
+}
+async function loadLedger(){
+  const {data:d}=await sb.from('deposits').select('amount,status,created_at').eq('uid',currentUser.uid).order('created_at',{ascending:false}).limit(10);
+  const {data:w}=await sb.from('withdrawals').select('amount,method,status,created_at').eq('uid',currentUser.uid).order('created_at',{ascending:false}).limit(10);
+  const rows=[...(d||[]).map(x=>({t:'Deposit',a:x.amount,s:x.status})),...(w||[]).map(x=>({t:'Withdraw ('+x.method.toUpperCase()+')',a:x.amount,s:x.status}))];
+  ledgerList.innerHTML=rows.length?rows.map(r=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>${r.t} ₹${r.a}</span><span class="badge b-${r.s}">${r.s}</span></div>`).join(''):'No transactions yet.';
+}
+async function changePass(e){
+  e.preventDefault();
+  await sb.from('users').update({password:npPass.value}).eq('uid',currentUser.uid);
+  toast('Password updated'); e.target.reset();
+}
+function copyRef(){ copyText(location.origin+location.pathname+'?ref='+currentUser.uid,'Referral link copied!'); }
+function openSupport(){
+  const wa=appSettings.whatsapp_link||'#', tg=appSettings.telegram_link||'#';
+  waLink.href=wa; tgLink.href=tg;
+  waLink.style.opacity=wa==='#'?'.5':'1'; tgLink.style.opacity=tg==='#'?'.5':'1';
+  openModal('supportModal');
+}
+
+(async()=>{
+  const ref=new URLSearchParams(location.search).get('ref'); if(ref) rRef.value=ref;
+  const saved=localStorage.getItem('cv_uid');
+  if(saved){
+    try {
+      const {data}=await sb.from('users').select('*').eq('uid',saved).maybeSingle();
+      if(data){ currentUser=data; enterApp(); }
+    } catch(e){}
+  }
+})();
 </script>
 </body>
 </html>
